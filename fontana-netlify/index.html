@@ -21,19 +21,27 @@ window.esp32ScheduleReceived = false;
 
 const originalFetch = window.fetch;
 window.fetch = function(...args) {
-  // Reindirizza le chiamate relative all'URL corretto dell'ESP32
-  if (typeof args[0] === 'string' && args[0].startsWith('/')) {
+  let isEspRequest = false;
+  // Reindirizza le chiamate relative (tranne /.netlify/) all'URL corretto dell'ESP32
+  if (typeof args[0] === 'string' && args[0].startsWith('/') && !args[0].startsWith('/.netlify/')) {
+    isEspRequest = true;
     args[0] = ACTIVE_ESP_URL + args[0];
+  } else if (typeof args[0] === 'string' && (args[0].startsWith(ESP_URL) || args[0].startsWith(LOCAL_ESP_URL))) {
+    isEspRequest = true;
   }
 
-  const devId = localStorage.getItem('device_id');
-  if (devId) {
-    if (!args[1]) args[1] = {};
-    if (!args[1].headers) args[1].headers = {};
-    if (args[1].headers instanceof Headers) {
-      args[1].headers.append('device_id', devId);
-    } else {
-      args[1].headers['device_id'] = devId;
+  // Aggiungi header device_id SOLO agli endpoint /api/admin/ che lo richiedono,
+  // evitando preflight CORS OPTIONS inutili su /sync-status, /showN, /weather e URL esterni
+  if (isEspRequest && typeof args[0] === 'string' && args[0].includes('/api/admin/')) {
+    const devId = localStorage.getItem('device_id');
+    if (devId) {
+      if (!args[1]) args[1] = {};
+      if (!args[1].headers) args[1].headers = {};
+      if (args[1].headers instanceof Headers) {
+        if (!args[1].headers.has('device_id')) args[1].headers.append('device_id', devId);
+      } else if (!args[1].headers['device_id']) {
+        args[1].headers['device_id'] = devId;
+      }
     }
   }
 
@@ -50,6 +58,21 @@ window.fetch = function(...args) {
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>Fontana ESP32</title>
   <style>
+    /* Blocco totale scorrimento orizzontale (solo scroll verticale) */
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+    html, body {
+      overflow-x: hidden !important;
+      max-width: 100% !important;
+      width: 100%;
+      touch-action: pan-y;
+    }
+    .aura-bg, .welcome, .control-panel, .control-panel-inner, .dashboard-layout, .col-main, .col-side, .show-grid {
+      max-width: 100% !important;
+      overflow-x: hidden;
+    }
+
     /* Bottone Stop Emergenza - solo emoji grande, senza sfondo/bollino */
     #emergencyStopBtn {
       position: fixed;
@@ -1799,8 +1822,8 @@ window.fetch = function(...args) {
         height: 100vh;
       }
       .welcome, .control-panel {
-        max-width: 100vw;
-        width: 100vw;
+        max-width: 100%;
+        width: 100%;
         height: 100vh;
         border-radius: 0;
         display: none; /* Hidden by default */
@@ -2684,7 +2707,7 @@ window.fetch = function(...args) {
       position: fixed;
       top: 0;
       left: 0;
-      width: 100vw;
+      width: 100%;
       height: 100vh;
       z-index: 200000;
       background: radial-gradient(circle at center, #0a192f 0%, #020c1b 100%);
@@ -2692,6 +2715,7 @@ window.fetch = function(...args) {
       justify-content: center;
       transition: opacity 0.5s ease;
       overflow-y: auto;
+      overflow-x: hidden;
       padding: 20px 0;
     }
     .welcome.hidden-screen {
@@ -2715,7 +2739,7 @@ window.fetch = function(...args) {
       position: fixed;
       bottom: -150%;
       left: 0;
-      width: 100vw;
+      width: 100%;
       height: 150vh;
       background: radial-gradient(circle at 50% 100%, #ffffff 0%, #00e5ff 30%, #0077b6 65%, rgba(2,12,27,0.98) 95%);
       z-index: 999999 !important;
@@ -3389,37 +3413,37 @@ window.fetch = function(...args) {
 
   <!-- FACE SCANNER OVERLAY (For Registration) -->
   <!-- FACE SCANNER OVERLAY removed (Admin only) -->
-<audio id="audio1" src="https://loriorl13.github.io/fontana-audio/show1.mp3" preload="auto"></audio>
-<audio id="audio2" src="https://loriorl13.github.io/fontana-audio/show2.mp3" preload="auto"></audio>
-<audio id="audio3" src="https://loriorl13.github.io/fontana-audio/show3.mp3" preload="auto"></audio>
-<audio id="audio4" src="https://loriorl13.github.io/fontana-audio/show4.mp3" preload="auto"></audio>
-<audio id="audio5" src="https://loriorl13.github.io/fontana-audio/show5.mp3" preload="auto"></audio>
-<audio id="audio6" src="https://loriorl13.github.io/fontana-audio/show6.mp3" preload="auto"></audio>
-<audio id="audio7" src="https://loriorl13.github.io/fontana-audio/show7.mp3" preload="auto"></audio>
-<audio id="audio8" src="https://loriorl13.github.io/fontana-audio/show8.mp3" preload="auto"></audio>
-<audio id="audio9" src="https://loriorl13.github.io/fontana-audio/show9.mp3" preload="auto"></audio>
-<audio id="audio10" src="https://loriorl13.github.io/fontana-audio/ALL%20I%20WANT%20FOR%20CHRISTMAS.mp3" preload="auto"></audio>
-<audio id="audio11" src="https://loriorl13.github.io/fontana-audio/Host%20Entrance%20Background%20Music.mp3" preload="auto"></audio>
-<audio id="audio12" src="https://loriorl13.github.io/fontana-audio/tu%20mi%20porti%20su%20.mp3" preload="auto"></audio>
-<audio id="audio13" src="https://loriorl13.github.io/fontana-audio/Rumore%20Carra.mp3" preload="auto"></audio>
-<audio id="audio14" src="https://loriorl13.github.io/fontana-audio/L'ombelico%20del%20mondo.mp3" preload="auto"></audio>
-<audio id="audio15" src="https://loriorl13.github.io/fontana-audio/Dave,%20Tems%20-%20Raindance%20(Lyrics).mp3" preload="auto"></audio>
-<audio id="audio16" src="https://loriorl13.github.io/fontana-audio/Liam%20Payne,%20Rita%20Ora%20-%20For%20You%20(Lyrics).mp3" preload="auto"></audio>
-<audio id="audio17" src="https://loriorl13.github.io/fontana-audio/Give%20It%20Up%20to%20Me.mp3" preload="auto"></audio>
-<audio id="audio18" src="https://loriorl13.github.io/fontana-audio/Danny%20Ocean.mp3" preload="auto"></audio>
-<audio id="audio19" src="https://loriorl13.github.io/fontana-audio/show19.mp3" preload="auto"></audio>
-<audio id="audio20" src="https://loriorl13.github.io/fontana-audio/show20.mp3" preload="auto"></audio>
-<audio id="audio21" src="https://loriorl13.github.io/fontana-audio/show21.mp3" preload="auto"></audio>
-<audio id="audio22" src="https://loriorl13.github.io/fontana-audio/show22.mp3" preload="auto"></audio>
-<audio id="audio23" src="https://loriorl13.github.io/fontana-audio/show23.mp3" preload="auto"></audio>
-<audio id="audio24" src="https://loriorl13.github.io/fontana-audio/show24.mp3" preload="auto"></audio>
-<audio id="audio25" src="https://loriorl13.github.io/fontana-audio/show25.mp3" preload="auto"></audio>
-<audio id="audio26" src="https://loriorl13.github.io/fontana-audio/show26_mentirosa_lyrics.m4a" preload="auto"></audio>
-<audio id="audio27" src="https://loriorl13.github.io/fontana-audio/show27_symphony.m4a" preload="auto"></audio>
-<audio id="audio28" src="https://loriorl13.github.io/fontana-audio/show28_daidai.mp4" preload="auto"></audio>
-<audio id="audio29" src="https://loriorl13.github.io/fontana-audio/fireball_raw.m4a" preload="auto"></audio>
-<audio id="audio30" src="https://loriorl13.github.io/fontana-audio/show30_yquefue_lyrics.mp3" preload="auto"></audio>
-<audio id="audio31" src="https://loriorl13.github.io/fontana-audio/show31.mp3" preload="auto"></audio>
+<audio id="audio1" src="https://loriorl13.github.io/fontana-audio/show1.mp3" preload="none"></audio>
+<audio id="audio2" src="https://loriorl13.github.io/fontana-audio/show2.mp3" preload="none"></audio>
+<audio id="audio3" src="https://loriorl13.github.io/fontana-audio/show3.mp3" preload="none"></audio>
+<audio id="audio4" src="https://loriorl13.github.io/fontana-audio/show4.mp3" preload="none"></audio>
+<audio id="audio5" src="https://loriorl13.github.io/fontana-audio/show5.mp3" preload="none"></audio>
+<audio id="audio6" src="https://loriorl13.github.io/fontana-audio/show6.mp3" preload="none"></audio>
+<audio id="audio7" src="https://loriorl13.github.io/fontana-audio/show7.mp3" preload="none"></audio>
+<audio id="audio8" src="https://loriorl13.github.io/fontana-audio/show8.mp3" preload="none"></audio>
+<audio id="audio9" src="https://loriorl13.github.io/fontana-audio/show9.mp3" preload="none"></audio>
+<audio id="audio10" src="https://loriorl13.github.io/fontana-audio/ALL%20I%20WANT%20FOR%20CHRISTMAS.mp3" preload="none"></audio>
+<audio id="audio11" src="https://loriorl13.github.io/fontana-audio/Host%20Entrance%20Background%20Music.mp3" preload="none"></audio>
+<audio id="audio12" src="https://loriorl13.github.io/fontana-audio/tu%20mi%20porti%20su%20.mp3" preload="none"></audio>
+<audio id="audio13" src="https://loriorl13.github.io/fontana-audio/Rumore%20Carra.mp3" preload="none"></audio>
+<audio id="audio14" src="https://loriorl13.github.io/fontana-audio/L'ombelico%20del%20mondo.mp3" preload="none"></audio>
+<audio id="audio15" src="https://loriorl13.github.io/fontana-audio/Dave,%20Tems%20-%20Raindance%20(Lyrics).mp3" preload="none"></audio>
+<audio id="audio16" src="https://loriorl13.github.io/fontana-audio/Liam%20Payne,%20Rita%20Ora%20-%20For%20You%20(Lyrics).mp3" preload="none"></audio>
+<audio id="audio17" src="https://loriorl13.github.io/fontana-audio/Give%20It%20Up%20to%20Me.mp3" preload="none"></audio>
+<audio id="audio18" src="https://loriorl13.github.io/fontana-audio/Danny%20Ocean.mp3" preload="none"></audio>
+<audio id="audio19" src="https://loriorl13.github.io/fontana-audio/show19.mp3" preload="none"></audio>
+<audio id="audio20" src="https://loriorl13.github.io/fontana-audio/show20.mp3" preload="none"></audio>
+<audio id="audio21" src="https://loriorl13.github.io/fontana-audio/show21.mp3" preload="none"></audio>
+<audio id="audio22" src="https://loriorl13.github.io/fontana-audio/show22.mp3" preload="none"></audio>
+<audio id="audio23" src="https://loriorl13.github.io/fontana-audio/show23.mp3" preload="none"></audio>
+<audio id="audio24" src="https://loriorl13.github.io/fontana-audio/show24.mp3" preload="none"></audio>
+<audio id="audio25" src="https://loriorl13.github.io/fontana-audio/show25.mp3" preload="none"></audio>
+<audio id="audio26" src="https://loriorl13.github.io/fontana-audio/show26_mentirosa_lyrics.m4a" preload="none"></audio>
+<audio id="audio27" src="https://loriorl13.github.io/fontana-audio/show27_symphony.m4a" preload="none"></audio>
+<audio id="audio28" src="https://loriorl13.github.io/fontana-audio/show28_daidai.mp4" preload="none"></audio>
+<audio id="audio29" src="https://loriorl13.github.io/fontana-audio/fireball_raw.m4a" preload="none"></audio>
+<audio id="audio30" src="https://loriorl13.github.io/fontana-audio/show30_yquefue_lyrics.mp3" preload="none"></audio>
+<audio id="audio31" src="https://loriorl13.github.io/fontana-audio/show31.mp3" preload="none"></audio>
 
 <audio id="uiClickSound" src="https://assets.mixkit.co/active_storage/sfx/2568/2568-preview.mp3" preload="auto"></audio>
 <audio id="uiPopupSound" src="https://assets.mixkit.co/active_storage/sfx/2869/2869-preview.mp3" preload="auto"></audio>
@@ -4688,18 +4712,18 @@ function disattivaModalitaAutomatica() {
 
     // Funzione per fermare tutte le audio
     function stopAllAudio() {
-      for(let i=1; i<=30; i++) {
+      for(let i=1; i<=31; i++) {
         let audio = document.getElementById('audio' + i);
         if(audio) {
           audio.pause();
-          audio.currentTime = 0;
+          try { audio.currentTime = 0; } catch(e) {}
         }
       }
       // Ferma anche l'audio orchestra
       let orchestraAudio = document.getElementById('orchestraAudio');
       if(orchestraAudio) {
         orchestraAudio.pause();
-        orchestraAudio.currentTime = 0;
+        try { orchestraAudio.currentTime = 0; } catch(e) {}
       }
     }
 
@@ -4768,149 +4792,160 @@ function disattivaModalitaAutomatica() {
       requestShow(showNumber);
     }
 
-    // Funzione che esegue e mantiene sincronizzato lo show
+    // Stato globale dello Show Engine (dichiarato esplicitamente per evitare ReferenceError)
+    let isExecutingShow = false;
+    let lastActiveShowId = 0;
+    let lastPolledShow = 0;
+    let _loadingAudioShowId = 0;
+
+    // Funzione idempotente che esegue e mantiene sincronizzato lo show
     function executeShow(showNumber, elapsed = 0) {
       try {
-        // 1. Avvia la grafica se non è già attiva per questo show
-        if (lastActiveShowId !== showNumber || !isExecutingShow) {
-          console.log(`[Show Engine] Avvio Grafica Show ${showNumber} (elapsed: ${elapsed}ms)`);
-          chiudiSimulazione();
-          try { avviaSimulazione(showNumber); mostraIntro(showNumber); } catch(e) {}
+        const isNewShow = (lastActiveShowId !== showNumber || !isExecutingShow);
+
+        // 1. Avvia la grafica e i timer UNA SOLA VOLTA per show
+        if (isNewShow) {
+          console.log(`[Show Engine] Avvio Show ${showNumber} (elapsed: ${elapsed}ms)`);
+          stopAllAudio();
+          _loadingAudioShowId = 0;
+          if (showCompletionTimeout) {
+            clearTimeout(showCompletionTimeout);
+            showCompletionTimeout = null;
+          }
+
           isExecutingShow = true;
           lastActiveShowId = showNumber;
-          
-          // Reset vecchi timeout
-          if (showCompletionTimeout) {
-            clearTimeout(showCompletionTimeout);
-            showCompletionTimeout = null;
+
+          try {
+            avviaSimulazione(showNumber);
+            mostraIntro(showNumber);
+          } catch (e) {
+            console.error("Errore avviaSimulazione/mostraIntro:", e);
           }
-        }
 
-        // 2. Gestione Audio Sincronizzato
-      if (showNumber >= 1 && showNumber <= 30) {
-        let audio = document.getElementById('audio' + showNumber);
-        if (audio) {
-            let targetTime = elapsed / 1000.0;
-            const drift = Math.abs(audio.currentTime - targetTime);
+          let durata = showDurate[showNumber] || 180000;
+          let tempoRimanente = Math.max(0, durata - elapsed);
 
-            // A. Audio in pausa o fortemente desincronizzato -> Hard Seek & Play
-            if (audio.paused || drift > 2.5) {
-                console.log(`[Show Engine] Hard Sync Audio: drift=${Math.round(drift*1000)}ms, target=${targetTime}s`);
-                
-                const playSyncedAudio = () => {
-                    let baseVol = (showNumber === 11) ? 0.4 : 1.0;
-                    audio.volume = baseVol * (window.currentGlobalVolume / 100.0);
-                    audio.currentTime = targetTime;
-                    
-                    audio.play().then(() => {
-                        let syncEl = document.getElementById("showSyncStatus");
-                        if (syncEl) {
-                           syncEl.innerHTML = "✅ <span style='color:#00e676;'>Sincronizzato</span>";
-                           setTimeout(() => { if (syncEl) syncEl.innerHTML = ""; }, 3000);
-                        }
-                    }).catch(e => {
-                        console.warn("[Show Engine] Autoplay bloccato:", e);
-                        let syncEl = document.getElementById("showSyncStatus");
-                        if (syncEl) syncEl.innerHTML = "<button onclick='unlockAudio()' style='padding:5px 10px;background:#ff3b3b;color:white;border:none;border-radius:5px;'>🔊 Tocca per sbloccare l'audio</button>";
-                    });
-                };
-
-                // Attendi i metadati prima di fare seek, per evitare eccezioni
-                if (audio.readyState >= 1) {
-                    playSyncedAudio();
-                } else {
-                    audio.addEventListener('loadedmetadata', playSyncedAudio, { once: true });
-                    audio.load();
-                }
-            } 
-            // B. Leggermente fuori sincrono -> Soft Seek (senza fermare/riavviare)
-            else if (drift > 0.8) {
-                console.log(`[Show Engine] Soft Correzione Audio: drift=${Math.round(drift*1000)}ms`);
-                audio.currentTime = targetTime;
+          let hasEnded = false;
+          const handleShowEnd = () => {
+            if (hasEnded || lastActiveShowId !== showNumber) return;
+            hasEnded = true;
+            isExecutingShow = false;
+            lastActiveShowId = 0;
+            _loadingAudioShowId = 0;
+            chiudiSimulazione();
+            if (showCompletionTimeout) {
+              clearTimeout(showCompletionTimeout);
+              showCompletionTimeout = null;
             }
-        }
+            showEndVotePrompt(showNumber);
 
-        
-        let durata = showDurate[showNumber] || 180000;
-        let tempoRimanente = durata - elapsed;
-        if (tempoRimanente < 0) tempoRimanente = 0;
-
-        let hasEnded = false;
-        const handleShowEnd = () => {
-          if (hasEnded) return;
-          hasEnded = true;
-          
-          chiudiSimulazione();
-          if (showCompletionTimeout) {
-            clearTimeout(showCompletionTimeout);
-            showCompletionTimeout = null;
-          }
-          showEndVotePrompt(showNumber);
-          
-          // 1 minuto dopo la fine dello show, pronuncia frase simpatica
-          setTimeout(() => {
-            const phrasesEnd = [
+            // 1 minuto dopo la fine dello show, pronuncia frase simpatica
+            setTimeout(() => {
+              const phrasesEnd = [
                 "Spero che lo spettacolo vi sia piaciuto! Le fontane tornano presto per emozionarvi ancora.",
                 "E con questo è tutto, per ora! Ma non allontanatevi troppo, la fontana ricarica le batterie e torna presto!",
                 "Un applauso all'acqua! Rimanete nei paraggi, le fontane tornano presto con nuova energia!",
                 "Che show spettacolare! I getti d'acqua si riposano un momento ma tornano prestissimo, non andate via!",
                 "Sipario chiuso per adesso. Andate a prendere una bibita fresca, la fontana tornerà presto a ballare per voi!"
-            ];
-            if (typeof speakEventPhrase === 'function') speakEventPhrase(phrasesEnd[Math.floor(Math.random() * phrasesEnd.length)]);
-          }, 60000);
-        };
-
-        // Il timeout è solo safety net: +15s per assorbire ritardi rete/buffering
-        showCompletionTimeout = setTimeout(handleShowEnd, tempoRimanente + 15000);
-        
-        if (audio) {
-          // Fine canzone: chiudi show
-          audio.onended = handleShowEnd;
-          
-          // Anti-scatto: riprendi automaticamente dopo stallo per connessione instabile
-          let stallRecoveryTimer = null;
-          const clearStallTimer = () => {
-            if (stallRecoveryTimer) { clearTimeout(stallRecoveryTimer); stallRecoveryTimer = null; }
+              ];
+              if (typeof speakEventPhrase === 'function') speakEventPhrase(phrasesEnd[Math.floor(Math.random() * phrasesEnd.length)]);
+            }, 60000);
           };
-          audio.addEventListener('waiting', () => {
-            clearStallTimer();
-            stallRecoveryTimer = setTimeout(() => {
-              if (!audio.paused && audio.readyState < 3) {
-                const t = audio.currentTime;
-                audio.pause();
-                audio.load();
-                audio.currentTime = t;
-                audio.play().catch(e => console.warn('Stall recovery error:', e));
-              }
-            }, 1500);
-          }, { once: false });
-          audio.addEventListener('playing', clearStallTimer, { once: false });
-          audio.addEventListener('stalled', () => {
-            clearStallTimer();
-            stallRecoveryTimer = setTimeout(() => {
-              if (audio.paused || audio.readyState < 2) {
-                const t = audio.currentTime;
-                audio.load();
-                audio.currentTime = t;
-                audio.play().catch(e => console.warn('Stall recovery error:', e));
-              }
-            }, 2000);
-          }, { once: false });
-        }
-    }
 
+          // Safety net: +15s per assorbire ritardi rete/buffering
+          showCompletionTimeout = setTimeout(handleShowEnd, tempoRimanente + 15000);
+
+          const audioEl = document.getElementById('audio' + showNumber);
+          if (audioEl) {
+            audioEl.onended = handleShowEnd;
+            // Collega listener anti-stallo UNA sola volta per elemento audio
+            if (!audioEl._stallListenersAttached) {
+              audioEl._stallListenersAttached = true;
+              let stallRecoveryTimer = null;
+              const clearStallTimer = () => {
+                if (stallRecoveryTimer) { clearTimeout(stallRecoveryTimer); stallRecoveryTimer = null; }
+              };
+              audioEl.addEventListener('waiting', () => {
+                clearStallTimer();
+                stallRecoveryTimer = setTimeout(() => {
+                  if (lastActiveShowId === showNumber && isExecutingShow && !audioEl.paused && audioEl.readyState < 3) {
+                    const t = audioEl.currentTime;
+                    audioEl.play().catch(e => console.warn('Stall recovery error:', e));
+                  }
+                }, 2500);
+              });
+              audioEl.addEventListener('playing', clearStallTimer);
+              audioEl.addEventListener('pause', clearStallTimer);
+            }
+          }
+        }
+
+        // 2. Gestione Audio Sincronizzato (supporta show 1..31)
+        if (showNumber >= 1 && showNumber <= 31) {
+          let audio = document.getElementById('audio' + showNumber);
+          if (audio) {
+            // Usa la cache blob RAM se già pre-scaricata
+            if (typeof audioBlobCache !== 'undefined' && audioBlobCache[showNumber] && audio.src !== audioBlobCache[showNumber]) {
+              audio.src = audioBlobCache[showNumber];
+            }
+
+            let targetTime = Math.max(0, elapsed / 1000.0);
+            const drift = Math.abs((audio.currentTime || 0) - targetTime);
+
+            // A. Audio in pausa o fortemente desincronizzato -> Hard Seek & Play
+            if (audio.paused || drift > 2.5) {
+              const playSyncedAudio = () => {
+                // Verifica che lo show sia ancora questo (potrebbe essere stato chiuso o cambiato)
+                if (lastActiveShowId !== showNumber || !isExecutingShow) return;
+                _loadingAudioShowId = 0;
+
+                const volPct = (typeof window.currentGlobalVolume === 'number' && !isNaN(window.currentGlobalVolume)) ? window.currentGlobalVolume : 100;
+                const baseVol = (showNumber === 11) ? 0.4 : 1.0;
+                audio.volume = Math.max(0, Math.min(1, baseVol * (volPct / 100.0)));
+
+                // Evita di fare seek oltre la durata reale della traccia
+                if (isFinite(audio.duration) && audio.duration > 1 && targetTime >= audio.duration - 0.5) {
+                  return;
+                }
+                try { audio.currentTime = targetTime; } catch(e) {}
+
+                audio.play().then(() => {
+                  let syncEl = document.getElementById("showSyncStatus");
+                  if (syncEl) {
+                    syncEl.innerHTML = "✅ <span style='color:#00e676;'>Sincronizzato</span>";
+                    setTimeout(() => { if (syncEl && syncEl.innerHTML.includes('Sincronizzato')) syncEl.innerHTML = ""; }, 3000);
+                  }
+                }).catch(e => {
+                  console.warn("[Show Engine] Autoplay bloccato:", e);
+                  let syncEl = document.getElementById("showSyncStatus");
+                  if (syncEl) syncEl.innerHTML = "<button onclick='unlockAudio()' style='padding:8px 16px;background:#ff3b3b;color:white;border:none;border-radius:20px;font-weight:bold;cursor:pointer;'>🔊 Tocca per attivare l'audio</button>";
+                });
+              };
+
+              if (audio.readyState >= 1) {
+                playSyncedAudio();
+              } else if (_loadingAudioShowId !== showNumber) {
+                // Avvia il download UNA sola volta: non chiamare audio.load() ad ogni poll!
+                _loadingAudioShowId = showNumber;
+                console.log(`[Show Engine] Caricamento audio show ${showNumber}...`);
+                audio.addEventListener('loadedmetadata', playSyncedAudio, { once: true });
+                audio.addEventListener('error', () => {
+                  if (_loadingAudioShowId === showNumber) _loadingAudioShowId = 0;
+                  console.warn(`[Show Engine] Errore caricamento audio show ${showNumber}`);
+                }, { once: true });
+                audio.load();
+              }
+            }
+            // B. Leggermente fuori sincrono -> Soft Seek (senza fermare/riavviare)
+            else if (drift > 0.8 && audio.readyState >= 2) {
+              console.log(`[Show Engine] Soft Correzione Audio: drift=${Math.round(drift*1000)}ms`);
+              try { audio.currentTime = targetTime; } catch(e) {}
+            }
+          }
+        }
       } catch (err) {
         console.error("ERRORE CRITICO in executeShow:", err);
-      } finally {
-        isExecutingShow = false;
-      }
-      
-      console.log(">>> executeShow END (UI trigger)");
-      try {
-        avviaSimulazione(showNumber); 
-        mostraIntro(showNumber);
-      } catch (e) {
-        console.error("Errore avviaSimulazione/mostraIntro:", e);
       }
     }
 
@@ -5071,6 +5106,8 @@ function stopAllShowsLocal() {
     showCompletionTimeout = null;
   }
   isExecutingShow = false;
+  lastActiveShowId = 0;
+  _loadingAudioShowId = 0;
   
   // Reset slider e valori
   for(let i=1; i<=6; i++) {
@@ -5088,6 +5125,9 @@ function stopAllShowsLocal() {
       // 1. Reset locale immediato (Priorità Assoluta)
       stopAllAudio();
       chiudiSimulazione(); // Chiude la schermata show/simulazione
+      isExecutingShow = false;
+      lastActiveShowId = 0;
+      _loadingAudioShowId = 0;
       
       if (showCompletionTimeout) {
         clearTimeout(showCompletionTimeout);
@@ -5164,51 +5204,65 @@ window.addEventListener('DOMContentLoaded', function() {
   refreshStats(); // Avvia anche il loop degli show migliori
   manualWeatherRefresh(); // Popola subito la card del vento
   
-  // Unlock audio on first user interaction
+  // Unlock audio globale (chiamabile anche dal bottone "Tocca per attivare l'audio")
   let audioUnlocked = false;
-  const unlockAudio = () => {
-    if (audioUnlocked) return;
-    audioUnlocked = true;
-    console.log("Audio engine unlocked by user");
+  window.unlockAudio = function() {
+    if (!audioUnlocked) {
+      audioUnlocked = true;
+      console.log("Audio engine unlocked by user");
 
-    // Prime the neural narrazione audio object
-    if (!window._tutAudio) window._tutAudio = new Audio();
-    window._tutAudio.play().then(() => {
+      if (!window._tutAudio) window._tutAudio = new Audio();
+      window._tutAudio.play().then(() => {
         window._tutAudio.pause();
         window._tutAudio.currentTime = 0;
-    }).catch(e => console.warn("Errore priming tutAudio:", e));
+      }).catch(() => {});
 
-    const orchestraAudio = document.getElementById('orchestraAudio');
-    if (orchestraAudio) {
-      orchestraAudio.volume = 0; // Previene riproduzione accidentale durante l'unlock
-      orchestraAudio.play().then(() => {
-        orchestraAudio.pause();
-        orchestraAudio.currentTime = 0;
-        audioUnlocked = true;
-        console.log("Audio unlocked successfully");
-      }).catch(() => {
-        // Ignore errors during unlock
-      });
+      const orchestraAudio = document.getElementById('orchestraAudio');
+      if (orchestraAudio) {
+        orchestraAudio.volume = 0;
+        orchestraAudio.play().then(() => {
+          orchestraAudio.pause();
+          orchestraAudio.currentTime = 0;
+        }).catch(() => {});
+      }
+    }
+    // Se c'è uno show attivo con audio in pausa, avvialo subito
+    if (lastActiveShowId > 0 && isExecutingShow) {
+      const activeAudio = document.getElementById('audio' + lastActiveShowId);
+      if (activeAudio && activeAudio.paused) {
+        activeAudio.play().then(() => {
+          let syncEl = document.getElementById("showSyncStatus");
+          if (syncEl) {
+            syncEl.innerHTML = "✅ <span style='color:#00e676;'>Audio attivato</span>";
+            setTimeout(() => { if (syncEl) syncEl.innerHTML = ""; }, 2000);
+          }
+        }).catch(() => {});
+      }
     }
   };
-  document.addEventListener('click', unlockAudio, { once: true });
-  document.addEventListener('touchstart', unlockAudio, { once: true });
+  document.addEventListener('click', window.unlockAudio, { once: true });
+  document.addEventListener('touchstart', window.unlockAudio, { once: true });
 });
 
 // === SYNC MANAGER (Single Source of Truth) ===
 const SyncManager = {
   isOnline: true,
+  initialized: false,
+  failCount: 0,
+  maxFailsBeforeOffline: 3,
   offlineSince: null,
   offlineBanner: null,
   syncIntervalId: null,
   lastReceiveTime: 0,
   lastServerMs: 0,
+  lastAutoPollTime: 0,
   currentShow: 0,
   
-  // Impostazioni polling (riduce il carico sull'ESP32)
-  baseInterval: 3000,
-  activeInterval: 1000,
+  // Impostazioni polling adattivo (riduce il carico sull'ESP32)
+  baseInterval: 4000,
+  activeInterval: 1200,
   offlineInterval: 5000,
+  autoPollInterval: 15000,
 
   init() {
     this.createIndicator();
@@ -5220,7 +5274,7 @@ const SyncManager = {
     if (!this.indicator) {
       this.indicator = document.createElement('div');
       this.indicator.id = 'wsStatusIndicator';
-      this.indicator.style.cssText = 'position:fixed;bottom:10px;left:10px;width:12px;height:12px;border-radius:50%;background:orange;z-index:999999;opacity:0.6;box-shadow:0 0 5px rgba(0,0,0,0.3);transition:background 0.4s;';
+      this.indicator.style.cssText = 'position:fixed;bottom:10px;left:10px;width:12px;height:12px;border-radius:50%;background:orange;z-index:999999;opacity:0.75;box-shadow:0 0 5px rgba(0,0,0,0.3);transition:background 0.4s;';
       this.indicator.title = 'Inizializzazione Sync...';
       document.body.appendChild(this.indicator);
     }
@@ -5230,26 +5284,36 @@ const SyncManager = {
     const fetchStart = Date.now();
     try {
       const controller = new AbortController();
-      const tid = setTimeout(() => controller.abort(), 2000); // timeout breve per il polling
+      const tid = setTimeout(() => controller.abort(), 4000); // timeout tollerante per tunnel HTTPS
       const res = await fetch('/sync-status', { signal: controller.signal });
       clearTimeout(tid);
 
       if (res.ok) {
-        if (!this.isOnline) this.setOnline();
+        this.failCount = 0;
+        if (!this.isOnline || !this.initialized) {
+          this.initialized = true;
+          this.setOnline();
+        }
         const data = await res.json();
         data._roundtrip = Date.now() - fetchStart;
         
         if (this.indicator) {
           this.indicator.style.backgroundColor = '#00e676';
-          this.indicator.title = `Sync HTTP OK (RTT: ${data._roundtrip}ms)`;
+          this.indicator.title = `Sincronizzato via HTTP (RTT: ${data._roundtrip}ms)`;
         }
         
         this.processSyncData(data);
+
+        // Aggiorna periodicamente impostazioni automatiche/countdown/orari quando non c'è show attivo
+        if (this.currentShow === 0 && (Date.now() - this.lastAutoPollTime >= this.autoPollInterval)) {
+          this.lastAutoPollTime = Date.now();
+          try { pollAutoSettings(); } catch(e) {}
+        }
       } else {
-        this.setOffline();
+        this.handlePollFailure();
       }
     } catch (e) {
-      this.setOffline();
+      this.handlePollFailure();
     }
 
     // Rischedula il prossimo poll
@@ -5261,6 +5325,16 @@ const SyncManager = {
     this.syncIntervalId = setTimeout(() => this.poll(), nextDelay);
   },
 
+  handlePollFailure() {
+    this.failCount++;
+    if (this.failCount >= this.maxFailsBeforeOffline) {
+      this.setOffline();
+    } else if (this.indicator && this.isOnline) {
+      this.indicator.style.backgroundColor = '#ff9800';
+      this.indicator.title = `Latenza elevata (tentativo ${this.failCount}/${this.maxFailsBeforeOffline})`;
+    }
+  },
+
   setOnline() {
     console.log('[SyncManager] ESP32 Online');
     this.isOnline = true;
@@ -5270,8 +5344,9 @@ const SyncManager = {
     if (typeof _hideEsp32OfflineBanner === 'function') _hideEsp32OfflineBanner(); 
     
     // Ricarica parametri base
+    this.lastAutoPollTime = Date.now();
     try { pollAutoSettings(); } catch(e) {}
-    try { if (typeof fetchWeatherData === 'function') fetchWeatherData(); } catch(e) {}
+    try { if (typeof manualWeatherRefresh === 'function') manualWeatherRefresh(); } catch(e) {}
     try { if (typeof refreshStats === 'function') refreshStats(); } catch(e) {}
   },
 
@@ -5317,11 +5392,9 @@ const SyncManager = {
 
   processSyncData(data) {
     const receiveTime = Date.now();
-    let transitMs = 0;
-    if (data.serverMs !== undefined && this.lastServerMs !== undefined) {
-      transitMs = Math.max(0, receiveTime - this.lastReceiveTime - (data.serverMs - this.lastServerMs));
-    }
-    this.lastServerMs = data.serverMs;
+    // Compensa metà del roundtrip HTTP (max 1500ms) senza mai produrre valori assurdi
+    let transitMs = data._roundtrip ? Math.min(1500, Math.round(data._roundtrip / 2)) : 0;
+    this.lastServerMs = data.serverMs || 0;
     this.lastReceiveTime = receiveTime;
 
     // TTS Remoto
@@ -5377,14 +5450,16 @@ const SyncManager = {
       }
     }
 
-    let showNum = parseInt(data.show);
+    let showNum = parseInt(data.show) || 0;
     let elapsed = (parseInt(data.elapsed) || 0) + Math.round(transitMs);
+    lastPolledShow = showNum;
     
     // Gestione unificata dello Show State (Single Source of Truth)
     if (showNum > 0) {
       if (showNum === localFinishedShowId) return; // Ignora se chiuso dall'utente
       if (this.currentShow !== showNum) {
         console.log(`[SyncManager] Innesco show ${showNum} dal server, elapsed=${elapsed}ms`);
+        if (countdownActive && typeof hideCountdown === 'function') hideCountdown();
       }
       this.currentShow = showNum;
       
@@ -5392,7 +5467,7 @@ const SyncManager = {
       executeShow(showNum, elapsed);
     } else {
       localFinishedShowId = 0;
-      if (this.currentShow > 0) {
+      if (this.currentShow > 0 || isExecutingShow) {
         console.log('[SyncManager] Stop show rilevato da server');
         stopAllShowsLocal();
       }
@@ -5585,6 +5660,8 @@ function chiudiSimulazioneDallUtente() {
   chiudiSimulazione();
   stopAllAudio();
   isExecutingShow = false;
+  lastActiveShowId = 0;
+  _loadingAudioShowId = 0;
 }
 // Simulazione delle pompe rimossa per migliorare le performance
 
@@ -5850,12 +5927,11 @@ function chiudiAutoScreen() {
         } else if (homeNextShowIn === 0) {
             adminDismissedCountdown = false; // Reset per il prossimo show
             if (countdownActive && typeof hideCountdown === 'function') hideCountdown();
-            // Trigger immediato per sincronia audio/web (evita il ritardo del polling)
-            if (homeNextShowNumber > 0) {
-                console.log("Auto-trigger locale: ", homeNextShowNumber);
-                if (typeof executeShow === 'function') executeShow(homeNextShowNumber, 0);
-                targetShowTime = 0; // Reset target
-                homeNextShowIn = -1; 
+            // Attendi la conferma autorevole dall'ESP32 (Single Source of Truth) invece di anticipare l'audio
+            targetShowTime = 0;
+            homeNextShowIn = -1;
+            if (typeof SyncManager !== 'undefined' && typeof SyncManager.poll === 'function') {
+                SyncManager.poll();
             }
         } else if (homeNextShowIn > 60) {
             adminDismissedCountdown = false; // Reset per il prossimo show
@@ -6113,7 +6189,7 @@ function chiudiAutoScreen() {
          }
          
          // Gestione Countdown: ora parte a 60 secondi
-          if (nextShowIn <= 60 && nextShowIn > 0 && !countdownActive) {
+          if (nextShowIn <= 60 && nextShowIn > 0 && !countdownActive && !adminDismissedCountdown) {
             showCountdown(nextShowIn, nextShowNumber);
           } else if (nextShowIn <= 0 && countdownActive) {
             handleAutoStart();
@@ -6121,7 +6197,7 @@ function chiudiAutoScreen() {
             hideCountdown(); // Reset se posticipato
           }
        }
-     });
+     }).catch(() => {});
    }
 
    // === LOGICA CHIUSURA FONTANA (precisione al minuto) ===
@@ -6462,6 +6538,10 @@ function chiudiAutoScreen() {
 
     function hideCountdown() {
       countdownActive = false;
+      if (countdownAnimationId) {
+        cancelAnimationFrame(countdownAnimationId);
+        countdownAnimationId = null;
+      }
       const overlay = document.getElementById('autoCountdownOverlay');
       if (overlay) overlay.style.display = 'none';
       
@@ -6536,10 +6616,8 @@ function chiudiAutoScreen() {
      }
    }
 
-   setInterval(updateClock, 1000);
+   // updateClock() viene già avviato in DOMContentLoaded (evita doppio timer)
    // Il SyncManager gestisce ora il polling di pollAutoSettings, l'health monitor e i banner offline.
-
-   updateClock();
 
   // === TUTORIAL LOGIC ===
   let tutorialActive = false;
